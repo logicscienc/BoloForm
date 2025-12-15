@@ -1,5 +1,8 @@
 // src/api.js
-const BASE_URL = "http://localhost:4000/api/v1/pdf";
+const BASE_URL =
+  window.location.hostname === "localhost"
+    ? "http://localhost:4000/api/v1/pdf"
+    : "https://boloformbackend.onrender.com/api/v1/pdf";
 
 // Function to sign PDF
 export const signPdf = async ({
