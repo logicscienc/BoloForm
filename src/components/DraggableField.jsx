@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from "react";
 import Draggable from "react-draggable";
-
+import { MdOutlineModeEdit } from "react-icons/md";
 const DraggableField = ({
   field,
   onUpdate,
@@ -8,6 +8,7 @@ const DraggableField = ({
   canvasHeight,
   viewportScale,
   onRemove,
+  onEdit,
 }) => {
   const nodeRef = useRef(null);
   const [isSelected, setIsSelected] = useState(false);
@@ -28,7 +29,7 @@ const DraggableField = ({
   const widthPx = widthPercent * canvasWidth;
   const heightPx = heightPercent * canvasHeight;
 
-  // 🔹 Deselect when clicking outside
+  
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (!nodeRef.current) return;
@@ -54,6 +55,8 @@ const DraggableField = ({
     onUpdate(id, {
       leftPercent: x / canvasWidth,
       topPercent: y / canvasHeight,
+      widthPercent,
+      heightPercent,
     });
   };
 
@@ -145,6 +148,18 @@ const deltaY = e.clientY - rect.top;
 
           {isSelected && (
             <div className="absolute -top-3 -right-3 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs cursor-pointer z-30" onClick={() => onRemove(id)}>✕</div>
+          )}
+
+           {isSelected && (
+            <div
+              className="absolute -top-3 -right-10 w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-xs cursor-pointer z-30"
+               onClick={() => {
+    console.log("Clicked edit for id:", field.id);
+    onEdit(field.id);
+  }}
+            >
+              <MdOutlineModeEdit size={14} />
+            </div>
           )}
 
           {isSelected && (

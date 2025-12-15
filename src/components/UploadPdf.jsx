@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from "react";
 import DraggableField from "./DraggableField";
 import * as pdfjsLib from "pdfjs-dist";
 import { LuUpload } from "react-icons/lu";
+import { signPdf as signPdfAPI } from "../api";
+
 
 // PDF worker
 pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -12,6 +14,7 @@ const UploadPdf = ({
   fields,
   setFields,
   setCurrentPage,
+  onEditSignature,
 }) => {
   const fileInputRef = useRef(null);
   const canvasRef = useRef(null);
@@ -25,9 +28,11 @@ const UploadPdf = ({
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const [viewportScale, setViewportScale] = useState(1);
   const [pdfPageSize, setPdfPageSize] = useState(null);
+  const [isSigning, setIsSigning] = useState(false);
 
 
-  // Sync current page
+
+ 
   useEffect(() => setCurrentPage(pageNum), [pageNum, setCurrentPage]);
 
   // Load PDF
@@ -87,7 +92,7 @@ setPdfPageSize({
   useEffect(() => {
     const updateScale = () => {
       if (!canvasSize.width) return;
-      const maxWidth = window.innerWidth - 32; // padding
+      const maxWidth = window.innerWidth - 32; 
       const newScale = Math.min(maxWidth / canvasSize.width, 1);
       setViewportScale(newScale);
     };
@@ -102,6 +107,106 @@ setPdfPageSize({
 
   // Remove field
   const removeField = (id) => setFields((prev) => prev.filter((f) => f.id !== id));
+
+  // handle sign PDF
+const handleSignPdf = async () => {
+  if (!pdfFile || fields.length === 0) {
+    alert("Please upload a PDF and add at least one field.");
+    return;
+  }
+
+  // 1️ find signature field
+  const signatureField = fields.find((f) => f.type === "signature");
+
+  if (!signatureField) {
+    alert("No signature field found.");
+    return;
+  }
+
+  if (!signatureField.signatureBase64) {
+    alert("Please draw and save your signature first.");
+    return;
+  }
+
+  if (!signatureField.pdfPosition) {
+    alert("Signature position is missing.");
+    return;
+  }
+
+  try {
+    setIsSigning(true);
+
+    // 2 Convert PDF → Base64
+    const arrayBuffer = await pdfFile.arrayBuffer();
+    const pdfBase64 = btoa(
+      new Uint8Array(arrayBuffer).reduce(
+        (data, byte) => data + String.fromCharCode(byte),
+        ""
+      )
+    );
+
+    // 3️ Transform coordinates to PDF space
+    const { pdfPosition, page } = signatureField;
+
+   
+    if (!pdfPageSize) {
+      console.warn("PDF page size not ready, using default values");
+    }
+
+    const pageWidth = pdfPageSize?.width || 612; 
+    const pageHeight = pdfPageSize?.height || 792;
+
+    const coordinates = {
+      x: pdfPosition.x,
+      y: pageHeight - pdfPosition.y - pdfPosition.height, 
+      width: pdfPosition.width,
+      height: pdfPosition.height,
+      page,
+    };
+
+   
+    const payload = {
+      pdfId: crypto.randomUUID(), 
+      pdfBase64,
+      signatureBase64: signatureField.signatureBase64.replace(
+        /^data:image\/png;base64,/,
+        ""
+      ),
+      coordinates,
+    };
+
+    console.log(" Sending payload:", payload);
+
+    // 5️ Call API
+    const result = await signPdfAPI(payload);
+
+    console.log(" Backend response:", result);
+
+    if (result?.success && result?.signedPdfUrl) {
+      window.open(result.signedPdfUrl, "_blank");
+    } else {
+      alert("Signing failed.");
+    }
+  } catch (err) {
+    console.error("Error during signing:", err);
+    alert("Failed to sign PDF.");
+  } finally {
+    setIsSigning(false);
+  }
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
 
   return (
     <div className="w-full flex flex-col items-center py-10 px-4">
@@ -189,32 +294,52 @@ setPdfPageSize({
                       canvasWidth={canvasSize.width}
                       canvasHeight={canvasSize.height}
                        viewportScale={viewportScale}
-                      onUpdate={(id, pos) =>
+ onUpdate={(id, pos) => {
+  console.log("onUpdate called:", id, pos, pdfPageSize);
+
+  
+  if (!pdfPageSize) {
+    console.warn("pdfPageSize not ready yet, skipping update");
+    return;
+  }
+
+  const pdfX = pos.leftPercent * pdfPageSize.width;
+  const pdfY =
+    pdfPageSize.height -
+    (pos.topPercent + pos.heightPercent) * pdfPageSize.height;
+
+  const pdfWidth = pos.widthPercent * pdfPageSize.width;
+  const pdfHeight = pos.heightPercent * pdfPageSize.height;
+
+  console.log("Calculated pdfPosition:", {
+    x: pdfX,
+    y: pdfY,
+    width: pdfWidth,
+    height: pdfHeight,
+  });
+
   setFields((prev) =>
-    prev.map((f) => {
-      if (f.id !== id) return f;
-      if (!pdfPageSize) return { ...f, ...pos };
+    prev.map((f) =>
+      f.id !== id
+        ? f
+        : {
+            ...f,
+            ...pos,
+            pdfPosition: {
+              x: pdfX,
+              y: pdfY,
+              width: pdfWidth,
+              height: pdfHeight,
+            },
+          }
+    )
+  );
+}}
 
-      const pdfX = pos.leftPercent * pdfPageSize.width;
-      const pdfY =
-        pdfPageSize.height -
-        (pos.topPercent + pos.heightPercent) * pdfPageSize.height;
 
-      return {
-        ...f,
-        ...pos,
-        pdfPosition: {
-          x: pdfX,
-          y: pdfY,
-          width: pos.widthPercent * pdfPageSize.width,
-          height: pos.heightPercent * pdfPageSize.height,
-        },
-      };
-    })
-  )
-}
 
                       onRemove={removeField}
+                        onEdit={onEditSignature} 
                     />
                   ))}
               </div>
@@ -222,11 +347,25 @@ setPdfPageSize({
           </div>
         </>
       )}
+      {/* button */}
+
+      <div className="mt-4 flex justify-center">
+  <button
+  className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition flex items-center justify-center"
+  onClick={handleSignPdf}
+  disabled={isSigning}
+>
+  {isSigning ? "Signing..." : "Sign PDF"}
+</button>
+
+</div>
+
+
     </div>
   );
 };
 
-export default UploadPdf;
+export default UploadPdf; 
 
 
 

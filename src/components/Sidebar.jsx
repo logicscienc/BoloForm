@@ -19,7 +19,7 @@ const Sidebar = ({ addField }) => {
 
   return (
     <>
-      {/* Mobile toggle button */}
+      
       {!isOpen && (
         <button
           className="sm:hidden fixed top-20 left-4 z-50 p-2 bg-white rounded shadow"
@@ -29,7 +29,7 @@ const Sidebar = ({ addField }) => {
         </button>
       )}
 
-      {/* Sidebar */}
+      
       <div
         className={`
           fixed sm:relative top-0 left-0 h-full bg-white border-r border-gray-200 p-4 flex flex-col gap-4
@@ -43,7 +43,7 @@ const Sidebar = ({ addField }) => {
         {fields.map((field) => (
           <div
             key={field.name}
-            onClick={() => addField(field.type)}   // <-- IMPORTANT FIX
+            onClick={() => addField(field.type)}   
             className="flex items-center gap-2 p-3 border rounded-lg cursor-pointer hover:border-gray-400 transition-all"
           >
             <span className={field.color}>{field.icon}</span>

@@ -17,17 +17,17 @@ html,body{
 
 /* Resize handles */
 .resize-handle {
-  width: 10px; /* bigger than before for easier grabbing */
+  width: 10px; 
   height: 10px;
-  background: #2563eb; /* nice blue */
+  background: #2563eb; 
   position: absolute;
   z-index: 20;
-  border-radius: 50%; /* make it circular */
+  border-radius: 50%; 
   transition: transform 0.1s;
 }
 
 .resize-handle:hover {
-  transform: scale(1.5); /* pop effect on hover */
+  transform: scale(1.5); 
 }
 
 .top-left {
@@ -54,14 +54,14 @@ html,body{
   cursor: nwse-resize;
 }
 
-/* Cross (remove) button */
+
 .field-close-btn {
   position: absolute;
   top: -8px;
   right: -8px;
   width: 18px;
   height: 18px;
-  background: #ef4444; /* red */
+  background: #ef4444; 
   color: white;
   border-radius: 50%;
   display: flex;
