@@ -144,4 +144,4 @@ A short 5-minute walkthrough demonstrating:
 - Responsive behavior
 - Coordinate calculation logic in code
 
-(Video link will be added here)
+
