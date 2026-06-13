@@ -1,7 +1,6 @@
 # BoloForms - Signature Injection Engine (Frontend)
 
 **Role:** Full Stack Developer (MERN)  
-**Timeline:** 72 Hours (3 Days)  
 **Output:** GitHub Repository + Deployment Link  
 
 ---
